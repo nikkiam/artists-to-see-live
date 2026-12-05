@@ -514,16 +514,20 @@ def parse_events_filename(filepath: Path) -> tuple[str, str]:
 def main():
     """Main function to find and report artist connections."""
     # Get parameters from command line
+    push_enabled = "--push" in sys.argv
+    argv = [arg for arg in sys.argv if arg != "--push"]
     min_args = 2  # Script name + events_file
-    if len(sys.argv) < min_args:
-        logger.error("Usage: python -m src.find_event_connections <events_file>")
+    if len(argv) < min_args:
+        logger.error(
+            "Usage: python -m src.find_event_connections <events_file> [--push]"
+        )
         logger.error(
             "Example: python -m src.find_event_connections "
             "output/edmtrain_events_2025-11-22.json"
         )
         sys.exit(1)
 
-    events_file = Path(sys.argv[1])
+    events_file = Path(argv[1])
 
     # Parse source and date from filename
     try:
@@ -689,9 +693,13 @@ def main():
         summary_md_output,
         summary_json_output,
     ]
-    git_commit_and_push(
-        f"Generated {source_prefix} connection reports for {date_str}", all_outputs
-    )
+    if push_enabled:
+        git_commit_and_push(
+            f"Generated {source_prefix} connection reports for {date_str}",
+            all_outputs,
+        )
+    else:
+        logger.info("Skipping git commit/push (pass --push to opt in)")
 
     # Final summary
     logger.info("=" * 60)
