@@ -9,7 +9,7 @@ from pathlib import Path
 
 import requests
 
-from src.date_utils import DAY_NAMES
+from src.date_utils import DAY_NAMES, today_eastern
 from src.models import Artist, Event
 
 logger = logging.getLogger(__name__)
@@ -26,6 +26,7 @@ class EDMTrainAuthError(EDMTrainAPIError):
 
 class EDMTrainDataError(EDMTrainAPIError):
     """Invalid data from API or parsing error."""
+
 
 # Constants
 EDMTRAIN_API_KEY = os.getenv("EDMTRAIN_API_KEY")
@@ -147,7 +148,7 @@ def _transform_api_event(api_event: dict) -> Event | None:
 
     # Generate event name from artists if needed
     if needs_generated_name:
-        event_name = _generate_event_name_from_artists(artists, event_id)
+        event_name = _generate_event_name_from_artists(artists)
         if not event_name:
             logger.warning("Skipping event %s: no name and no artists", event_id)
             return None
@@ -185,14 +186,13 @@ def _parse_artists(artist_list: list[dict]) -> list[Artist]:
 
 
 def _generate_event_name_from_artists(
-    artists: list[Artist], event_id: str | int
+    artists: list[Artist],
 ) -> str | None:
     """
     Generate an event name from the artist lineup.
 
     Args:
         artists: List of Artist objects
-        event_id: Event ID for logging
 
     Returns:
         Generated event name or None if no artists
@@ -209,9 +209,7 @@ def _generate_event_name_from_artists(
         return " & ".join(artist.name for artist in artists)
 
     # More artists than max: show first MAX_ARTISTS_IN_GENERATED_NAME and indicate more
-    artist_names = [
-        artist.name for artist in artists[:MAX_ARTISTS_IN_GENERATED_NAME]
-    ]
+    artist_names = [artist.name for artist in artists[:MAX_ARTISTS_IN_GENERATED_NAME]]
     remaining = len(artists) - MAX_ARTISTS_IN_GENERATED_NAME
     return f"{' & '.join(artist_names)} +{remaining} more"
 
@@ -276,17 +274,20 @@ def _parse_iso_time(time_str: str) -> time | None:
     return None
 
 
-def _calculate_date_range() -> tuple[str, str]:
+def _calculate_date_range(now: datetime | None = None) -> tuple[str, str]:
     """
-    Calculate date range for event query (today + LOOKAHEAD_DAYS).
+    Calculate date range for event query (today + LOOKAHEAD_DAYS), in NYC time.
+
+    Args:
+        now: Optional timezone-aware instant (injectable for tests)
 
     Returns:
         Tuple of (start_date, end_date) in ISO format
     """
-    today = datetime.now()
+    today = today_eastern(now)
     end_date = today + timedelta(days=LOOKAHEAD_DAYS)
 
-    return (today.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d"))
+    return (today.isoformat(), end_date.isoformat())
 
 
 def main():
@@ -332,7 +333,7 @@ def main():
     result = {"events": events_data, "count": len(events)}
 
     # Save to output
-    output_file = f"output/edmtrain_events_{datetime.now().strftime('%Y-%m-%d')}.json"
+    output_file = f"output/edmtrain_events_{start_date}.json"
     Path(output_file).parent.mkdir(parents=True, exist_ok=True)
 
     with open(output_file, "w", encoding="utf-8") as f:

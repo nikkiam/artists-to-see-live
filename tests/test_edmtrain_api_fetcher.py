@@ -1,11 +1,12 @@
 """Tests for EDMTrain API fetcher."""
 
-from datetime import time
+from datetime import UTC, datetime, time
 
 import pytest
-
+from src.date_utils import today_eastern
 from src.edmtrain_api_fetcher import (
     EDMTrainDataError,
+    _calculate_date_range,
     _derive_day_marker,
     _parse_event_times,
     _parse_iso_time,
@@ -119,3 +120,19 @@ class TestParseEventTimes:
         start, end = _parse_event_times("invalid", "also-invalid")
         assert start is None
         assert end is None
+
+
+class TestEasternDateRange:
+    def test_utc_saturday_is_still_friday_in_nyc(self):
+        now = datetime(2026, 12, 5, 4, 26, tzinfo=UTC)
+        assert today_eastern(now).isoformat() == "2026-12-04"
+        assert _calculate_date_range(now) == ("2026-12-04", "2026-12-18")
+
+    def test_midday_utc_same_date(self):
+        now = datetime(2026, 12, 5, 17, 0, tzinfo=UTC)
+        assert today_eastern(now).isoformat() == "2026-12-05"
+
+    def test_dst_boundary(self):
+        # 03:30Z in July is 23:30 EDT the previous day
+        now = datetime(2026, 7, 5, 3, 30, tzinfo=UTC)
+        assert today_eastern(now).isoformat() == "2026-07-04"

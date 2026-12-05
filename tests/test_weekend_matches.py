@@ -7,6 +7,7 @@ from src.models import Artist, ArtistSimilarityData, Event, SimilarArtist
 from src.weekend_matches import (
     build_favorite_index,
     build_neighbor_index,
+    coverage_warning,
     filter_events_by_window,
     find_direct_matches,
     find_graph_hits,
@@ -159,3 +160,26 @@ class TestFiles:
         mtime = path.stat().st_mtime
         assert not is_stale(path, now=mtime + 3600)
         assert is_stale(path, now=mtime + 25 * 3600)
+
+
+class TestCoverageWarning:
+    def test_start_before_coverage_warns(self):
+        path = Path("edmtrain_events_2026-12-05.json")
+        warning = coverage_warning(path, date(2026, 12, 4), date(2026, 12, 6))
+        assert warning is not None
+        assert "2026-12-04" in warning
+        assert "may be missing" in warning
+
+    def test_window_inside_coverage_no_warning(self):
+        path = Path("edmtrain_events_2026-12-04.json")
+        assert coverage_warning(path, date(2026, 12, 4), date(2026, 12, 6)) is None
+
+    def test_end_beyond_coverage_warns(self):
+        path = Path("edmtrain_events_2026-12-04.json")
+        assert coverage_warning(path, date(2026, 12, 4), date(2026, 12, 25)) is not None
+
+    def test_warning_rendered_in_report(self):
+        report = render_report(
+            [], date(2026, 12, 4), date(2026, 12, 6), "x", "WARNING: y"
+        )
+        assert "WARNING: y" in report

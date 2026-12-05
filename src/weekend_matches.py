@@ -18,11 +18,12 @@ import sys
 import time
 import unicodedata
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from src.artist_connection_search import build_strength_lookup, classify_tier
 from src.data_loader import load_artist_list, load_events, load_similar_artists_map
+from src.edmtrain_api_fetcher import LOOKAHEAD_DAYS
 from src.find_event_connections import extract_unique_artists, parse_events_filename
 from src.models import (
     TIER_MODERATELY_RELATED_THRESHOLD,
@@ -183,8 +184,38 @@ def _event_line(match: EventMatch) -> str:
     )
 
 
+def coverage_warning(path: Path, start: date, end: date) -> str | None:
+    """Warn when the window is not fully inside the file's coverage.
+
+    The filename date is the fetch window start (NYC date); coverage runs
+    LOOKAHEAD_DAYS beyond it. Unparseable names yield no warning.
+    """
+    try:
+        covered_from = date.fromisoformat(parse_events_filename(path)[1])
+    except ValueError:
+        return None
+    covered_to = covered_from + timedelta(days=LOOKAHEAD_DAYS)
+    if start < covered_from:
+        return (
+            f"WARNING: window starts {start}, but {path.name} only covers "
+            f"{covered_from} to {covered_to}; events from {start} to "
+            f"{min(end, covered_from - timedelta(days=1))} may be missing "
+            "(re-run with --fetch or pass an older --events file)."
+        )
+    if end > covered_to:
+        return (
+            f"WARNING: window ends {end}, but {path.name} only covers "
+            f"{covered_from} to {covered_to}; later days may be missing."
+        )
+    return None
+
+
 def render_report(
-    matches: list[EventMatch], start: date, end: date, source: str
+    matches: list[EventMatch],
+    start: date,
+    end: date,
+    source: str,
+    warning: str | None = None,
 ) -> str:
     """Compact markdown: direct matches, then graph hits, then unmatched count."""
     direct = sorted(
@@ -199,6 +230,7 @@ def render_report(
     lines = [
         f"# Weekend matches {start} to {end}",
         f"Source: {source} | events in window: {len(matches)}",
+        *([warning] if warning else []),
         "",
         f"## Direct matches ({len(direct)} events)",
     ]
@@ -309,6 +341,7 @@ def main(argv: list[str] | None = None) -> int:
         args.start,
         args.end,
         events_file.name,
+        coverage_warning(events_file, args.start, args.end),
     )
     out_path = args.out or OUTPUT_DIR / f"weekend_matches_{args.start}_{args.end}.md"
     out_path.write_text(report, encoding="utf-8")
