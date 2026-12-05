@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, time
 
 import pytest
+
 from src.date_utils import today_eastern
 from src.edmtrain_api_fetcher import (
     EDMTrainDataError,
