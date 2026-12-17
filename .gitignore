@@ -26,3 +26,10 @@ spotify-config.json
 
 # Audio cache
 embeddings_experiments/data/audio_cache/
+
+# Private / generated data (kept local only)
+example_emails/
+output/
+*.log
+embeddings_experiments/data/
+embeddings_experiments/logs/

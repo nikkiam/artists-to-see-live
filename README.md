@@ -29,13 +29,13 @@ uv sync --dev
 Parse an HTML file and output JSON to stdout:
 
 ```bash
-uv run python -m src.event_email_scraper example_emails/2025-10-31.html
+uv run python -m src.event_email_scraper path/to/newsletter.html
 ```
 
 Save the results to a JSON file:
 
 ```bash
-uv run python -m src.event_email_scraper example_emails/2025-10-31.html --output output/events.json
+uv run python -m src.event_email_scraper path/to/newsletter.html --output output/events.json
 ```
 
 ### Music Map Scraper
@@ -138,8 +138,8 @@ artists-to-see-live/
 ├── tests/
 │   ├── __init__.py
 │   └── test_scraper.py                 # Unit tests
-├── example_emails/                     # Sample HTML email files
-├── output/                             # JSON output directory
+├── example_emails/                     # Local-only sample HTML emails (gitignored)
+├── output/                             # JSON output directory (gitignored)
 └── pyproject.toml                      # Project config & dependencies
 ```
 

@@ -3,8 +3,8 @@
 from datetime import time
 
 from src.event_email_scraper import (
-    _parse_single_time,
     _parse_event_time,
+    _parse_single_time,
 )
 
 

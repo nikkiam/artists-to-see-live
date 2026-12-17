@@ -15,12 +15,12 @@ A Python 3.12 uv init based project for tracking artists to see live. The projec
 
 ## Project Structure
 
-- `example_emails/`: Contains HTML email samples (likely concert/artist notifications that need parsing)
-  - These emails appear to be the data source for the application
+- `example_emails/`: Local-only (gitignored) HTML samples of a weekly electronic music events newsletter
+  - These emails are one data source for the application; they are not committed
   - Email files are date-stamped (format: YYYY-MM-DD.html)
 - `src/`: Source code modules
 - `tests/`: Test files
-- `output/`: Generated output files and data
+- `output/`: Generated output files and data (local-only, gitignored)
 
 ## Architecture Notes
 
@@ -28,7 +28,7 @@ The project appears designed to:
 1. Parse HTML emails containing concert/artist information
 2. Extract and track artist performance data
 
-The example email in `example_emails/2025-10-31.html` is ~3800 lines of HTML table markup, suggesting the need for robust HTML parsing to extract structured data from concert notification emails.
+A typical newsletter email is ~3800 lines of HTML table markup, so robust HTML parsing is needed to extract structured data from concert notification emails.
 
 ## Coding Style Guidelines
 
@@ -100,7 +100,7 @@ The example email in `example_emails/2025-10-31.html` is ~3800 lines of HTML tab
 ### Logging
 - **NEVER use `print()` statements** - Ruff is configured to enforce this (T201 rule)
 - Always log to a file using a proper logging function (see `log()` in `src/music_map_scraper.py`)
-- Logs should be committed to source control so we can review what happened during long-running processes
+- Log files (`*.log`) are gitignored and kept locally so we can review what happened during long-running processes
 - This allows reviewing execution history when returning after being AFK
 
 ### Code Quality
